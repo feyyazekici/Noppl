@@ -1,0 +1,93 @@
+{
+  "cpu": "AMD Ryzen 5 5600X (6-Core / 12-Thread)",
+  "resolution": "640x480",
+  "ablation": [
+    {
+      "variant": "OpenCV Telea (2004)",
+      "psnr_db": 27.55,
+      "hole_roi_psnr_db": 15.36,
+      "ssim": 0.9754,
+      "shadow_roi_psnr_db": 15.07,
+      "e_warp_x1e3": 1.515,
+      "core_inpaint_ms": 15.07,
+      "latency_ms": 34.7,
+      "fps": 28.8
+    },
+    {
+      "variant": "OpenCV Navier-Stokes (2001)",
+      "psnr_db": 28.09,
+      "hole_roi_psnr_db": 16.05,
+      "ssim": 0.9759,
+      "shadow_roi_psnr_db": 15.07,
+      "e_warp_x1e3": 1.428,
+      "core_inpaint_ms": 14.02,
+      "latency_ms": 33.65,
+      "fps": 29.7
+    },
+    {
+      "variant": "Frame-by-Frame MI-GAN ONNX (ICCV 2023)",
+      "psnr_db": 32.69,
+      "hole_roi_psnr_db": 23.9,
+      "ssim": 0.9873,
+      "shadow_roi_psnr_db": 15.06,
+      "e_warp_x1e3": 0.493,
+      "core_inpaint_ms": 543.33,
+      "latency_ms": 562.96,
+      "fps": 1.8
+    },
+    {
+      "variant": "Noppl (Causal Memory Only)",
+      "psnr_db": 32.04,
+      "hole_roi_psnr_db": 24.75,
+      "ssim": 0.9911,
+      "shadow_roi_psnr_db": 15.7,
+      "e_warp_x1e3": 0.421,
+      "core_inpaint_ms": 6.97,
+      "latency_ms": 26.6,
+      "fps": 37.6
+    },
+    {
+      "variant": "Noppl (+ Affine Exposure/Glare)",
+      "psnr_db": 35.91,
+      "hole_roi_psnr_db": 40.63,
+      "ssim": 0.9955,
+      "shadow_roi_psnr_db": 15.71,
+      "e_warp_x1e3": 0.268,
+      "core_inpaint_ms": 10.62,
+      "latency_ms": 30.25,
+      "fps": 33.1
+    },
+    {
+      "variant": "Noppl (+ LAB Shadow & Edge Flood)",
+      "psnr_db": 51.31,
+      "hole_roi_psnr_db": 40.63,
+      "ssim": 0.9993,
+      "shadow_roi_psnr_db": 40.53,
+      "e_warp_x1e3": 0.167,
+      "core_inpaint_ms": 13.56,
+      "latency_ms": 33.19,
+      "fps": 30.1
+    },
+    {
+      "variant": "Noppl Full (+ Async MI-GAN)",
+      "psnr_db": 51.31,
+      "hole_roi_psnr_db": 40.63,
+      "ssim": 0.9993,
+      "shadow_roi_psnr_db": 40.53,
+      "e_warp_x1e3": 0.167,
+      "core_inpaint_ms": 15.44,
+      "latency_ms": 35.07,
+      "fps": 28.5
+    }
+  ],
+  "e2e_profile": {
+    "yolo11n_seg_ms": 19.63,
+    "causal_memory_ms": 2.7,
+    "lab_shadow_ms": 0.0,
+    "feather_blend_ms": 0.0,
+    "e2e_no_detection_total_ms": 22.42,
+    "e2e_with_active_erasure_ms": 35.07,
+    "e2e_active_fps": 28.5,
+    "speedup_vs_migan_baseline": 16.1
+  }
+}

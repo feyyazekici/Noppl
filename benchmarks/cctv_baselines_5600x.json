@@ -1,0 +1,49 @@
+{
+  "source_video": "E43A inside the Retail store in USA #2.mp4",
+  "resolution": "640x360",
+  "cpu": "AMD Ryzen 5 5600X (6-Core / 12-Thread)",
+  "warmup_frames": 540,
+  "eval_frames": 30,
+  "results": [
+    {
+      "method": "OpenCV Telea (2004)",
+      "hole_e_warp_x1e3": 11.289,
+      "full_e_warp_x1e3": 2.677,
+      "hole_temporal_mad": 9.9,
+      "boundary_seam_grad": 84.02,
+      "core_ms": 29.57,
+      "e2e_ms": 60.19,
+      "e2e_fps": 16.6
+    },
+    {
+      "method": "OpenCV Navier-Stokes (2001)",
+      "hole_e_warp_x1e3": 10.912,
+      "full_e_warp_x1e3": 2.578,
+      "hole_temporal_mad": 9.94,
+      "boundary_seam_grad": 86.73,
+      "core_ms": 31.72,
+      "e2e_ms": 62.34,
+      "e2e_fps": 16.0
+    },
+    {
+      "method": "MI-GAN ONNX (ICCV 2023)",
+      "hole_e_warp_x1e3": 18.616,
+      "full_e_warp_x1e3": 4.31,
+      "hole_temporal_mad": 15.95,
+      "boundary_seam_grad": 112.54,
+      "core_ms": 488.09,
+      "e2e_ms": 518.71,
+      "e2e_fps": 1.9
+    },
+    {
+      "method": "Noppl (Causal CPU Engine)",
+      "hole_e_warp_x1e3": 5.018,
+      "full_e_warp_x1e3": 1.143,
+      "hole_temporal_mad": 0.79,
+      "boundary_seam_grad": 123.58,
+      "core_ms": 19.31,
+      "e2e_ms": 49.93,
+      "e2e_fps": 20.0
+    }
+  ]
+}
