@@ -15,24 +15,25 @@ if REPO_ROOT not in sys.path:
 
 from noppl.inpainter import MIGANInpainter
 from noppl.memory import CausalBackgroundMemory
-from noppl.models import ensure_model
+from noppl.models import MODEL_SPECS, compute_sha256, ensure_model
 from noppl.pipeline import EraseMode, NopplPipeline
-from noppl.segmenter import ATTACHABLE_CLASS_IDS, PersonDetection, YOLO11PersonSegmenter
+from noppl.segmenter import ATTACHABLE_CLASS_IDS, PersonDetection, RTMDetInsSegmenter, create_segmenter
 from noppl.shadow import CastShadowDetector
 from noppl.tracker import PersonTracker
 
 
 class TestNoppl(unittest.TestCase):
-    YOLO_PATH = os.path.join(REPO_ROOT, "models", "yolo11n-seg.onnx")
+    SEG_PATH = os.path.join(REPO_ROOT, "models", "rtmdet_ins_tiny_80x80.onnx")
     MIGAN_PATH = os.path.join(REPO_ROOT, "models", "migan_pipeline_v2.onnx")
 
-    def test_01_segmenter_loads_and_runs(self) -> None:
-        seg = YOLO11PersonSegmenter(self.YOLO_PATH, num_threads=4)
+    def test_01_apache2_rtmdet_segmenter_loads_and_runs(self) -> None:
+        seg = create_segmenter(self.SEG_PATH, num_threads=4)
+        self.assertIsInstance(seg, RTMDetInsSegmenter)
         frame = np.full((480, 640, 3), 120, dtype=np.uint8)
         dets = seg.segment(frame)
         self.assertIsInstance(dets, list)
 
-    def test_02_tracker_persistence_host_and_click(self) -> None:
+    def test_02_tracker_persistence_interpolation_host_and_click(self) -> None:
         tracker = PersonTracker(iou_match_threshold=0.25, max_missed=5)
         frame = np.zeros((240, 320, 3), dtype=np.uint8)
         m1 = np.zeros((240, 320), dtype=np.uint8)
@@ -50,6 +51,10 @@ class TestNoppl(unittest.TestCase):
         self.assertEqual(len(tracks), 2)
         host_id = tracker.auto_select_host(320, 240)
         self.assertEqual(host_id, 1)
+
+        interp = tracker.step_interpolated(320, 240)
+        self.assertEqual(len(interp), 2)
+        self.assertEqual(interp[0].missed_frames, 0)
 
         for _ in range(3):
             kept = tracker.update(frame, [])
@@ -118,11 +123,13 @@ class TestNoppl(unittest.TestCase):
         out = inp.inpaint(img, hole)
         self.assertEqual(out.shape, img.shape)
         self.assertEqual(out.dtype, np.uint8)
+        self.assertGreater(inp.total_cpu_ms, 0.0)
 
-    def test_06_pipeline_end_to_end_modes(self) -> None:
+    def test_06_pipeline_end_to_end_modes_and_stride(self) -> None:
         pipe = NopplPipeline(
-            yolo_onnx_path=self.YOLO_PATH,
+            seg_onnx_path=self.SEG_PATH,
             migan_onnx_path=self.MIGAN_PATH,
+            seg_stride=2,
             enable_async_migan=False,
             num_threads=4,
         )
@@ -187,7 +194,6 @@ class TestNoppl(unittest.TestCase):
         self.assertEqual(int(np.count_nonzero(extra[20:50, 260:290])), 0)
 
     def test_10_affine_veiling_glare_and_locked_plate_chair_gap_knee(self) -> None:
-        # 1) Affine matching: +25% multiplicative gain + +28 additive veiling glare on textured wall
         mem = CausalBackgroundMemory(camera_motion=False, exposure_matching=True)
         rng = np.random.default_rng(7)
         bg = rng.integers(55, 145, (240, 320, 3), dtype=np.uint8)
@@ -201,18 +207,15 @@ class TestNoppl(unittest.TestCase):
         mae_aff = float(np.mean(np.abs(matched[70:190, 100:210].astype(np.float32) - glared[70:190, 100:210])))
         self.assertLess(mae_aff, mae_raw * 0.25)
 
-        # 2) Locked-plate detached foreground guard catches chair-gap knee outside YOLO mask
         det = CastShadowDetector()
         cur = bg.copy()
-        knee_box = (180, 185, 210, 215)  # 30x30 detached limb far from person_erase
-        cur[knee_box[1]:knee_box[3], knee_box[0]:knee_box[2]] = (20, 22, 26)
+        cur[185:215, 180:210] = (20, 22, 26)
         existing_erase = np.zeros((240, 320), dtype=np.uint8)
         existing_erase[20:140, 30:100] = 255
         fg_extra = det.detect_locked_plate_foreground(cur, bg, np.ones((240, 320), dtype=bool), existing_erase)
         self.assertGreater(float(np.mean(fg_extra[188:212, 183:207] > 0)), 0.70)
 
     def test_11_tiled_audit_and_stationary_persistence(self) -> None:
-        # 1) Stationary track stays alive past max_missed while appearance matches, drops once gone
         tracker = PersonTracker(iou_match_threshold=0.25, max_missed=5, max_stationary_missed=60)
         bg = np.full((240, 320, 3), 185, dtype=np.uint8)
         frame_person = bg.copy()
@@ -221,20 +224,17 @@ class TestNoppl(unittest.TestCase):
         mask[40:140, 200:250] = 255
         tracker.update(frame_person, [PersonDetection(bbox=(200, 40, 250, 140), confidence=0.60, mask=mask)])
 
-        # Misses 20 frames while stationary person pixels remain unchanged
         for _ in range(20):
             kept = tracker.update(frame_person, [])
         self.assertEqual(len(kept), 1)
 
-        # Now person leaves -> pixels return to background -> expires once normal max_missed elapses
         tracker_quick = PersonTracker(iou_match_threshold=0.25, max_missed=4, max_stationary_missed=60)
         tracker_quick.update(frame_person, [PersonDetection(bbox=(200, 40, 250, 140), confidence=0.60, mask=mask)])
         for _ in range(6):
             gone = tracker_quick.update(bg, [])
         self.assertEqual(len(gone), 0)
 
-        # 2) segment_tile maps ROI coordinates cleanly into full frame shape
-        seg = YOLO11PersonSegmenter(self.YOLO_PATH, num_threads=4)
+        seg = RTMDetInsSegmenter(self.SEG_PATH, num_threads=4)
         tile_dets = seg.segment_tile(frame_person, (160, 0, 320, 180))
         self.assertIsInstance(tile_dets, list)
 
@@ -242,23 +242,20 @@ class TestNoppl(unittest.TestCase):
         mem = CausalBackgroundMemory(ema_alpha=0.05, camera_motion=False, exposure_matching=False)
         bg = np.full((160, 200, 3), (170, 175, 180), dtype=np.uint8)
         fg_crowd = np.zeros((160, 200), dtype=np.uint8)
-        fg_crowd[20:100, 20:60] = 255  # Another tracked shopper present -> occupied scene
+        fg_crowd[20:100, 20:60] = 255
 
-        # Simulate a missed person at (120:170, 40:120) on frame 0 and frame 1
         missed_frame = bg.copy()
         missed_frame[40:120, 120:170] = (25, 30, 35)
         for _ in range(3):
             mem.update(missed_frame, fg_crowd)
         self.assertLess(float(np.max(mem.confidence[40:120, 120:170])), 0.35)
 
-        # Shopper leaves -> background immediately resets and requires ~6 stable frames to verify
         mem.update(bg, fg_crowd)
         self.assertLess(float(np.max(mem.confidence[40:120, 120:170])), 0.35)
         for _ in range(5):
             mem.update(bg, fg_crowd)
         self.assertTrue(bool(np.all(mem.confidence[40:120, 120:170] >= 0.35)))
 
-        # Once verified clean plate, a 2-frame missed shopper must NOT corrupt bg_frame
         mem.update(missed_frame, fg_crowd)
         mem.update(missed_frame, fg_crowd)
         mae = float(np.mean(np.abs(mem.bg_frame[40:120, 120:170] - bg[40:120, 120:170].astype(np.float32))))
@@ -273,21 +270,22 @@ class TestNoppl(unittest.TestCase):
         person_mask[30:130, 80:130] = 255
         empty_fg = np.zeros((160, 200), dtype=np.uint8)
 
-        # Case 1: Person over clean background -> distinct pixels, should NOT purge clean background
         mem.update(clean_bg, empty_fg)
         self.assertFalse(mem.purge_contaminated_mask(person_frame, person_mask))
         self.assertTrue(bool(np.all(mem.confidence[30:130, 80:130] >= 0.35)))
 
-        # Case 2: Baked stationary person in background memory -> purges confidence back to 0.0
         mem_baked = CausalBackgroundMemory(ema_alpha=0.05, camera_motion=False, exposure_matching=False)
         mem_baked.update(person_frame, empty_fg)
         self.assertTrue(bool(np.all(mem_baked.confidence[30:130, 80:130] >= 0.35)))
         self.assertTrue(mem_baked.purge_contaminated_mask(person_frame, person_mask))
         self.assertEqual(float(np.max(mem_baked.confidence[30:130, 80:130])), 0.0)
 
-    def test_14_ensure_model_returns_existing_path(self) -> None:
-        resolved = ensure_model(self.YOLO_PATH, "yolo11n-seg.onnx")
-        self.assertEqual(resolved, self.YOLO_PATH)
+    def test_14_sha256_verification_passes_and_rejects_bad_hash(self) -> None:
+        resolved = ensure_model(self.SEG_PATH, "rtmdet_ins_tiny_80x80.onnx", verify_sha256=True)
+        self.assertEqual(resolved, self.SEG_PATH)
+        self.assertEqual(compute_sha256(self.SEG_PATH), MODEL_SPECS["rtmdet_ins_tiny_80x80.onnx"]["sha256"])
+        with self.assertRaises(RuntimeError):
+            ensure_model(self.SEG_PATH, "rtmdet_ins_tiny_80x80.onnx", expected_sha256="0" * 64)
 
 
 if __name__ == "__main__":

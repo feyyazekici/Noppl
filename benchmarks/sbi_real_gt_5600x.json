@@ -1,0 +1,419 @@
+{
+  "benchmark": "ICAR-CNR Scene Background Initialization (SBI) Real-Video Ground-Truth Dataset",
+  "dataset_url": "https://sbmi2015.na.icar.cnr.it/SBIdataset.html",
+  "cpu": "AMD Ryzen 5 5600X (6-Core / 12-Thread)",
+  "segmenter": "RTMDet-Ins-tiny 640x640 (Apache-2.0)",
+  "sequences_evaluated": 5,
+  "occlusion_clearance_summary": {
+    "detector_only_recall_mean_pct": 94.7,
+    "noppl_full_recall_mean_pct": 97.8,
+    "noppl_residual_leakage_mean_pct": 2.2
+  },
+  "aggregate": [
+    {
+      "method": "OpenCV Telea (2004)",
+      "full_psnr_mean_db": 21.85,
+      "full_psnr_std_db": 3.17,
+      "occluded_roi_psnr_mean_db": 14.5,
+      "occluded_roi_psnr_std_db": 2.12,
+      "ssim_mean": 0.7765,
+      "ssim_std": 0.0814,
+      "temporal_mad_mean": 6.978,
+      "main_thread_ms": 41.23,
+      "total_cpu_ms": 41.23,
+      "fps": 24.3
+    },
+    {
+      "method": "MI-GAN ONNX (ICCV 2023)",
+      "full_psnr_mean_db": 21.98,
+      "full_psnr_std_db": 3.42,
+      "occluded_roi_psnr_mean_db": 14.32,
+      "occluded_roi_psnr_std_db": 2.38,
+      "ssim_mean": 0.7784,
+      "ssim_std": 0.0932,
+      "temporal_mad_mean": 12.347,
+      "main_thread_ms": 519.35,
+      "total_cpu_ms": 519.35,
+      "fps": 1.9
+    },
+    {
+      "method": "OpenCV MOG2 Restore",
+      "full_psnr_mean_db": 26.11,
+      "full_psnr_std_db": 3.92,
+      "occluded_roi_psnr_mean_db": 19.16,
+      "occluded_roi_psnr_std_db": 4.48,
+      "ssim_mean": 0.8599,
+      "ssim_std": 0.0707,
+      "temporal_mad_mean": 3.314,
+      "main_thread_ms": 35.29,
+      "total_cpu_ms": 35.29,
+      "fps": 28.3
+    },
+    {
+      "method": "Naive Last-Seen Copy",
+      "full_psnr_mean_db": 27.53,
+      "full_psnr_std_db": 4.76,
+      "occluded_roi_psnr_mean_db": 23.48,
+      "occluded_roi_psnr_std_db": 3.23,
+      "ssim_mean": 0.8665,
+      "ssim_std": 0.0502,
+      "temporal_mad_mean": 2.759,
+      "main_thread_ms": 36.44,
+      "total_cpu_ms": 36.44,
+      "fps": 27.4
+    },
+    {
+      "method": "Noppl (seg_stride=1)",
+      "full_psnr_mean_db": 28.33,
+      "full_psnr_std_db": 5.01,
+      "occluded_roi_psnr_mean_db": 27.27,
+      "occluded_roi_psnr_std_db": 4.4,
+      "ssim_mean": 0.8766,
+      "ssim_std": 0.028,
+      "temporal_mad_mean": 2.951,
+      "main_thread_ms": 90.3,
+      "total_cpu_ms": 153.94,
+      "fps": 11.1
+    },
+    {
+      "method": "Noppl (seg_stride=2, Default)",
+      "full_psnr_mean_db": 28.56,
+      "full_psnr_std_db": 4.99,
+      "occluded_roi_psnr_mean_db": 27.82,
+      "occluded_roi_psnr_std_db": 3.39,
+      "ssim_mean": 0.8791,
+      "ssim_std": 0.0267,
+      "temporal_mad_mean": 2.901,
+      "main_thread_ms": 51.01,
+      "total_cpu_ms": 89.98,
+      "fps": 19.6
+    }
+  ],
+  "per_sequence": [
+    {
+      "sequence": "IBMtest2",
+      "resolution": "320x240",
+      "frames_total": 90,
+      "frames_evaluated": 45,
+      "detector_only_recall_pct": 91.7,
+      "noppl_occlusion_recall_pct": 95.9,
+      "residual_leakage_pct": 4.1,
+      "methods": {
+        "OpenCV Telea (2004)": {
+          "full_psnr_db": 22.97,
+          "occluded_roi_psnr_db": 13.82,
+          "ssim": 0.7889,
+          "temporal_mad": 7.548,
+          "main_thread_ms": 37.44,
+          "total_cpu_ms": 37.44,
+          "fps": 26.7
+        },
+        "MI-GAN ONNX (ICCV 2023)": {
+          "full_psnr_db": 22.62,
+          "occluded_roi_psnr_db": 12.83,
+          "ssim": 0.7937,
+          "temporal_mad": 10.578,
+          "main_thread_ms": 531.29,
+          "total_cpu_ms": 531.29,
+          "fps": 1.9
+        },
+        "OpenCV MOG2 Restore": {
+          "full_psnr_db": 28.45,
+          "occluded_roi_psnr_db": 24.27,
+          "ssim": 0.8432,
+          "temporal_mad": 5.341,
+          "main_thread_ms": 34.35,
+          "total_cpu_ms": 34.35,
+          "fps": 29.1
+        },
+        "Naive Last-Seen Copy": {
+          "full_psnr_db": 28.47,
+          "occluded_roi_psnr_db": 25.4,
+          "ssim": 0.8365,
+          "temporal_mad": 5.019,
+          "main_thread_ms": 34.95,
+          "total_cpu_ms": 34.95,
+          "fps": 28.6
+        },
+        "Noppl (seg_stride=1)": {
+          "full_psnr_db": 29.27,
+          "occluded_roi_psnr_db": 30.76,
+          "ssim": 0.8526,
+          "temporal_mad": 5.038,
+          "main_thread_ms": 85.24,
+          "total_cpu_ms": 137.18,
+          "fps": 11.7
+        },
+        "Noppl (seg_stride=2, Default)": {
+          "full_psnr_db": 29.24,
+          "occluded_roi_psnr_db": 30.43,
+          "ssim": 0.8524,
+          "temporal_mad": 5.045,
+          "main_thread_ms": 46.68,
+          "total_cpu_ms": 84.18,
+          "fps": 21.4
+        }
+      }
+    },
+    {
+      "sequence": "HumanBody2",
+      "resolution": "320x240",
+      "frames_total": 148,
+      "frames_evaluated": 74,
+      "detector_only_recall_pct": 92.0,
+      "noppl_occlusion_recall_pct": 97.6,
+      "residual_leakage_pct": 2.4,
+      "methods": {
+        "OpenCV Telea (2004)": {
+          "full_psnr_db": 16.19,
+          "occluded_roi_psnr_db": 11.48,
+          "ssim": 0.6999,
+          "temporal_mad": 10.736,
+          "main_thread_ms": 54.98,
+          "total_cpu_ms": 54.98,
+          "fps": 18.2
+        },
+        "MI-GAN ONNX (ICCV 2023)": {
+          "full_psnr_db": 16.05,
+          "occluded_roi_psnr_db": 11.09,
+          "ssim": 0.7109,
+          "temporal_mad": 21.403,
+          "main_thread_ms": 524.7,
+          "total_cpu_ms": 524.7,
+          "fps": 1.9
+        },
+        "OpenCV MOG2 Restore": {
+          "full_psnr_db": 29.71,
+          "occluded_roi_psnr_db": 24.06,
+          "ssim": 0.9405,
+          "temporal_mad": 3.001,
+          "main_thread_ms": 40.6,
+          "total_cpu_ms": 40.6,
+          "fps": 24.6
+        },
+        "Naive Last-Seen Copy": {
+          "full_psnr_db": 20.84,
+          "occluded_roi_psnr_db": 23.16,
+          "ssim": 0.8841,
+          "temporal_mad": 2.721,
+          "main_thread_ms": 43.57,
+          "total_cpu_ms": 43.57,
+          "fps": 22.9
+        },
+        "Noppl (seg_stride=1)": {
+          "full_psnr_db": 19.48,
+          "occluded_roi_psnr_db": 26.34,
+          "ssim": 0.8701,
+          "temporal_mad": 3.041,
+          "main_thread_ms": 99.67,
+          "total_cpu_ms": 196.15,
+          "fps": 10.0
+        },
+        "Noppl (seg_stride=2, Default)": {
+          "full_psnr_db": 19.66,
+          "occluded_roi_psnr_db": 25.56,
+          "ssim": 0.8704,
+          "temporal_mad": 2.833,
+          "main_thread_ms": 58.79,
+          "total_cpu_ms": 113.42,
+          "fps": 17.0
+        }
+      }
+    },
+    {
+      "sequence": "CaVignal",
+      "resolution": "200x136",
+      "frames_total": 129,
+      "frames_evaluated": 65,
+      "detector_only_recall_pct": 100.0,
+      "noppl_occlusion_recall_pct": 100.0,
+      "residual_leakage_pct": 0.0,
+      "methods": {
+        "OpenCV Telea (2004)": {
+          "full_psnr_db": 24.64,
+          "occluded_roi_psnr_db": 16.45,
+          "ssim": 0.8963,
+          "temporal_mad": 1.816,
+          "main_thread_ms": 36.99,
+          "total_cpu_ms": 36.99,
+          "fps": 27.0
+        },
+        "MI-GAN ONNX (ICCV 2023)": {
+          "full_psnr_db": 25.62,
+          "occluded_roi_psnr_db": 17.15,
+          "ssim": 0.9122,
+          "temporal_mad": 5.036,
+          "main_thread_ms": 525.1,
+          "total_cpu_ms": 525.1,
+          "fps": 1.9
+        },
+        "OpenCV MOG2 Restore": {
+          "full_psnr_db": 27.37,
+          "occluded_roi_psnr_db": 19.02,
+          "ssim": 0.9217,
+          "temporal_mad": 0.658,
+          "main_thread_ms": 35.04,
+          "total_cpu_ms": 35.04,
+          "fps": 28.5
+        },
+        "Naive Last-Seen Copy": {
+          "full_psnr_db": 34.71,
+          "occluded_roi_psnr_db": 28.48,
+          "ssim": 0.9491,
+          "temporal_mad": 0.542,
+          "main_thread_ms": 36.38,
+          "total_cpu_ms": 36.38,
+          "fps": 27.5
+        },
+        "Noppl (seg_stride=1)": {
+          "full_psnr_db": 34.78,
+          "occluded_roi_psnr_db": 33.15,
+          "ssim": 0.9301,
+          "temporal_mad": 0.705,
+          "main_thread_ms": 92.34,
+          "total_cpu_ms": 177.72,
+          "fps": 10.8
+        },
+        "Noppl (seg_stride=2, Default)": {
+          "full_psnr_db": 34.79,
+          "occluded_roi_psnr_db": 33.05,
+          "ssim": 0.9302,
+          "temporal_mad": 0.706,
+          "main_thread_ms": 52.7,
+          "total_cpu_ms": 102.35,
+          "fps": 19.0
+        }
+      }
+    },
+    {
+      "sequence": "Board",
+      "resolution": "200x164",
+      "frames_total": 114,
+      "frames_evaluated": 57,
+      "detector_only_recall_pct": 96.3,
+      "noppl_occlusion_recall_pct": 99.4,
+      "residual_leakage_pct": 0.6,
+      "methods": {
+        "OpenCV Telea (2004)": {
+          "full_psnr_db": 20.79,
+          "occluded_roi_psnr_db": 17.31,
+          "ssim": 0.6738,
+          "temporal_mad": 9.503,
+          "main_thread_ms": 41.5,
+          "total_cpu_ms": 41.5,
+          "fps": 24.1
+        },
+        "MI-GAN ONNX (ICCV 2023)": {
+          "full_psnr_db": 20.76,
+          "occluded_roi_psnr_db": 16.97,
+          "ssim": 0.6444,
+          "temporal_mad": 17.801,
+          "main_thread_ms": 505.17,
+          "total_cpu_ms": 505.17,
+          "fps": 2.0
+        },
+        "OpenCV MOG2 Restore": {
+          "full_psnr_db": 18.58,
+          "occluded_roi_psnr_db": 15.18,
+          "ssim": 0.7399,
+          "temporal_mad": 3.122,
+          "main_thread_ms": 33.8,
+          "total_cpu_ms": 33.8,
+          "fps": 29.6
+        },
+        "Naive Last-Seen Copy": {
+          "full_psnr_db": 24.07,
+          "occluded_roi_psnr_db": 21.02,
+          "ssim": 0.7991,
+          "temporal_mad": 1.198,
+          "main_thread_ms": 33.37,
+          "total_cpu_ms": 33.37,
+          "fps": 30.0
+        },
+        "Noppl (seg_stride=1)": {
+          "full_psnr_db": 27.73,
+          "occluded_roi_psnr_db": 25.69,
+          "ssim": 0.8556,
+          "temporal_mad": 1.643,
+          "main_thread_ms": 89.69,
+          "total_cpu_ms": 174.08,
+          "fps": 11.1
+        },
+        "Noppl (seg_stride=2, Default)": {
+          "full_psnr_db": 28.17,
+          "occluded_roi_psnr_db": 26.18,
+          "ssim": 0.8666,
+          "temporal_mad": 1.619,
+          "main_thread_ms": 48.58,
+          "total_cpu_ms": 94.34,
+          "fps": 20.6
+        }
+      }
+    },
+    {
+      "sequence": "HallAndMonitor",
+      "resolution": "352x240",
+      "frames_total": 148,
+      "frames_evaluated": 74,
+      "detector_only_recall_pct": 93.7,
+      "noppl_occlusion_recall_pct": 95.9,
+      "residual_leakage_pct": 4.1,
+      "methods": {
+        "OpenCV Telea (2004)": {
+          "full_psnr_db": 24.67,
+          "occluded_roi_psnr_db": 13.44,
+          "ssim": 0.8238,
+          "temporal_mad": 5.288,
+          "main_thread_ms": 35.26,
+          "total_cpu_ms": 35.26,
+          "fps": 28.4
+        },
+        "MI-GAN ONNX (ICCV 2023)": {
+          "full_psnr_db": 24.83,
+          "occluded_roi_psnr_db": 13.56,
+          "ssim": 0.8308,
+          "temporal_mad": 6.918,
+          "main_thread_ms": 510.49,
+          "total_cpu_ms": 510.49,
+          "fps": 2.0
+        },
+        "OpenCV MOG2 Restore": {
+          "full_psnr_db": 26.46,
+          "occluded_roi_psnr_db": 13.29,
+          "ssim": 0.8542,
+          "temporal_mad": 4.449,
+          "main_thread_ms": 32.67,
+          "total_cpu_ms": 32.67,
+          "fps": 30.6
+        },
+        "Naive Last-Seen Copy": {
+          "full_psnr_db": 29.56,
+          "occluded_roi_psnr_db": 19.32,
+          "ssim": 0.8635,
+          "temporal_mad": 4.313,
+          "main_thread_ms": 33.92,
+          "total_cpu_ms": 33.92,
+          "fps": 29.5
+        },
+        "Noppl (seg_stride=1)": {
+          "full_psnr_db": 30.41,
+          "occluded_roi_psnr_db": 20.43,
+          "ssim": 0.8747,
+          "temporal_mad": 4.33,
+          "main_thread_ms": 84.57,
+          "total_cpu_ms": 84.57,
+          "fps": 11.8
+        },
+        "Noppl (seg_stride=2, Default)": {
+          "full_psnr_db": 30.95,
+          "occluded_roi_psnr_db": 23.89,
+          "ssim": 0.8761,
+          "temporal_mad": 4.303,
+          "main_thread_ms": 48.3,
+          "total_cpu_ms": 55.6,
+          "fps": 20.7
+        }
+      }
+    }
+  ]
+}

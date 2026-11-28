@@ -1,44 +1,21 @@
 {
-  "benchmarks": [
-    {
-      "name": "us_retail_e43a",
-      "source_video": "E43A inside the Retail store in USA #2.mp4",
-      "processing_resolution": "640x360",
-      "clip_window_sec": [
-        18.0,
-        27.0
-      ],
-      "frames_evaluated": 271,
-      "cpu": "AMD Ryzen 5 5600X (6-Core / 12-Thread)",
-      "mean_total_ms": 57.32,
-      "mean_fps": 17.4,
-      "mean_seg_ms": 36.03,
-      "mean_memory_ms": 7.9,
-      "mean_shadow_ms": 6.91,
-      "mean_blend_ms": 6.46,
-      "mean_shoppers_erased": 9.04,
-      "gif_frames": 25,
-      "gif_size_kb": 1911.3
-    },
-    {
-      "name": "hd_retail_iprox",
-      "source_video": "HD CCTV Camera video 3MP 4MP iProx CCTV HDCCTVCameras.net retail store.mp4",
-      "processing_resolution": "640x364",
-      "clip_window_sec": [
-        33.6,
-        47.4
-      ],
-      "frames_evaluated": 181,
-      "cpu": "AMD Ryzen 5 5600X (6-Core / 12-Thread)",
-      "mean_total_ms": 62.14,
-      "mean_fps": 16.1,
-      "mean_seg_ms": 40.29,
-      "mean_memory_ms": 9.43,
-      "mean_shadow_ms": 6.77,
-      "mean_blend_ms": 5.64,
-      "mean_shoppers_erased": 11.82,
-      "gif_frames": 26,
-      "gif_size_kb": 1939.7
-    }
-  ]
+  "scenario": "retail_shelf_occlusion_clearance",
+  "segmenter": "RTMDet-Ins-tiny 640x640 (Apache-2.0, seg_stride=2)",
+  "processing_resolution": "640x360",
+  "clip_window_sec": [
+    18.0,
+    27.0
+  ],
+  "frames_evaluated": 271,
+  "cpu": "AMD Ryzen 5 5600X (6-Core / 12-Thread)",
+  "mean_main_thread_ms": 67.79,
+  "mean_total_cpu_ms": 168.99,
+  "mean_fps": 14.8,
+  "mean_seg_ms": 48.85,
+  "mean_memory_ms": 7.39,
+  "mean_shadow_ms": 6.16,
+  "mean_blend_ms": 5.37,
+  "mean_shoppers_cleared": 7.93,
+  "gif_frames": 25,
+  "gif_size_kb": 1923.8
 }

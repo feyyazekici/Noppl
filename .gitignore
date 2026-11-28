@@ -5,10 +5,11 @@ __pycache__/
 venv/
 .pytest_cache/
 
-# Local recordings, weights & temp outputs
+# Local recordings, weights, benchmark caches & temp outputs
 *.mp4
 *.avi
 models/*.onnx
+benchmarks/.cache/
 !assets/*.gif
 !assets/*.png
 .DS_Store

@@ -34,6 +34,7 @@ class MIGANInpainter:
 
         self.session = ort.InferenceSession(model_path, sess_options=opts, providers=providers)
         self.last_latency_ms = 0.0
+        self.total_cpu_ms = 0.0
 
     def inpaint(self, frame_bgr: np.ndarray, hole_mask_255: np.ndarray) -> np.ndarray:
         """Synchronously inpaint `hole_mask_255` (>0 = hole to fill) inside `frame_bgr`."""
@@ -50,6 +51,7 @@ class MIGANInpainter:
         out_rgb = out_rgb_chw.transpose(1, 2, 0)
         out_bgr = cv2.cvtColor(out_rgb, cv2.COLOR_RGB2BGR)
         self.last_latency_ms = (time.perf_counter() - t0) * 1000.0
+        self.total_cpu_ms += self.last_latency_ms
         return out_bgr
 
 

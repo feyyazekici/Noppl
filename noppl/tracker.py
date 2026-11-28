@@ -175,6 +175,22 @@ class PersonTracker:
 
         return list(self.tracks.values())
 
+    def step_interpolated(self, frame_w: int, frame_h: int) -> List[TrackedPerson]:
+        """Propagate active tracks by 1 frame velocity without incrementing detector `missed_frames`."""
+        for tr in self.tracks.values():
+            if tr.missed_frames > 0:
+                continue
+            vx, vy = tr.velocity
+            if abs(vx) >= 0.5 or abs(vy) >= 0.5:
+                M = np.float32([[1.0, 0.0, vx], [0.0, 1.0, vy]])
+                tr.mask = cv2.warpAffine(tr.mask, M, (frame_w, frame_h), flags=cv2.INTER_NEAREST)
+                x1 = int(np.clip(round(tr.bbox[0] + vx), 0, frame_w - 1))
+                y1 = int(np.clip(round(tr.bbox[1] + vy), 0, frame_h - 1))
+                x2 = int(np.clip(round(tr.bbox[2] + vx), x1 + 1, frame_w))
+                y2 = int(np.clip(round(tr.bbox[3] + vy), y1 + 1, frame_h))
+                tr.bbox = (x1, y1, x2, y2)
+        return list(self.tracks.values())
+
     def auto_select_host(self, frame_w: int, frame_h: int) -> Optional[int]:
         """Pick the largest foreground person closest to the horizontal center as Host."""
         if not self.tracks:

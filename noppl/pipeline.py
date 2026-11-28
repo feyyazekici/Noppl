@@ -13,7 +13,7 @@ import numpy as np
 from noppl.inpainter import AsyncMIGANWorker, MIGANInpainter
 from noppl.memory import CausalBackgroundMemory
 from noppl.models import ensure_model
-from noppl.segmenter import ObjectDetection, YOLO11PersonSegmenter
+from noppl.segmenter import ObjectDetection, create_segmenter
 from noppl.shadow import CastShadowDetector
 from noppl.tracker import PersonTracker, TrackedPerson, bbox_iou
 
@@ -48,8 +48,9 @@ class NopplPipeline:
 
     def __init__(
         self,
-        yolo_onnx_path: Optional[str] = None,
+        seg_onnx_path: Optional[str] = None,
         migan_onnx_path: Optional[str] = None,
+        yolo_onnx_path: Optional[str] = None,
         mode: EraseMode = EraseMode.ERASE_ALL,
         enable_shadow_removal: bool = True,
         enable_async_migan: bool = True,
@@ -57,16 +58,21 @@ class NopplPipeline:
         enable_held_object_absorption: bool = True,
         enable_edge_refinement: bool = True,
         enable_clean_plate_fg_union: bool = True,
-        enable_tiled_audit: bool = True,
+        enable_tiled_audit: Optional[bool] = None,
         tile_audit_interval: int = 6,
+        seg_stride: Optional[int] = None,
         camera_motion: bool = False,
         mask_dilate_px: int = 13,
         feather_px: int = 13,
-        conf_threshold: float = 0.38,
+        conf_threshold: float = 0.30,
         num_threads: int = 6,
     ) -> None:
         base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        yolo_path = yolo_onnx_path or ensure_model(os.path.join(base_dir, "models", "yolo11n-seg.onnx"), "yolo11n-seg.onnx")
+        explicit_seg = seg_onnx_path or yolo_onnx_path
+        seg_path = explicit_seg or ensure_model(
+            os.path.join(base_dir, "models", "rtmdet_ins_tiny_80x80.onnx"),
+            "rtmdet_ins_tiny_80x80.onnx",
+        )
         default_migan = os.path.join(base_dir, "models", "migan_pipeline_v2.onnx")
         migan_path = migan_onnx_path or (
             ensure_model(default_migan, "migan_pipeline_v2.onnx") if enable_async_migan else default_migan
@@ -78,18 +84,29 @@ class NopplPipeline:
         self.enable_held_object_absorption = enable_held_object_absorption
         self.enable_edge_refinement = enable_edge_refinement
         self.enable_clean_plate_fg_union = enable_clean_plate_fg_union
-        self.enable_tiled_audit = enable_tiled_audit
         self.tile_audit_interval = max(1, tile_audit_interval)
         self.mask_dilate_px = mask_dilate_px
         self.feather_px = feather_px
         self._frame_idx = 0
         self._tile_toggle = 0
 
-        self.segmenter = YOLO11PersonSegmenter(
-            model_path=yolo_path,
+        self.segmenter = create_segmenter(
+            model_path=seg_path,
             conf_threshold=conf_threshold,
             num_threads=num_threads,
         )
+        on_cuda = "CUDAExecutionProvider" in getattr(self.segmenter, "providers", [])
+        if seg_stride is None:
+            self.seg_stride = 2 if (not on_cuda and self.segmenter.input_w >= 640) else 1
+        else:
+            self.seg_stride = max(1, int(seg_stride))
+
+        if enable_tiled_audit is None:
+            # Native 640x640 segmenter resolves distant subjects without needing zoomed crops
+            self.enable_tiled_audit = self.segmenter.input_w < 640
+        else:
+            self.enable_tiled_audit = bool(enable_tiled_audit)
+
         self.tracker = PersonTracker(
             iou_match_threshold=0.25,
             max_missed=8,
@@ -114,9 +131,13 @@ class NopplPipeline:
         self._k_migan_hole = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
         self._ema_fps = 40.0
         self.last_tracks: List[TrackedPerson] = []
+        self._last_objs: List[ObjectDetection] = []
 
     def reset_memory(self) -> None:
         self.memory.reset()
+        self.tracker.reset()
+        self._frame_idx = 0
+        self._last_objs = []
         if self.async_migan is not None:
             self.async_migan.reset()
 
@@ -340,43 +361,51 @@ class NopplPipeline:
         h, w = frame_bgr.shape[:2]
 
         t0 = time.perf_counter()
-        if self.enable_held_object_absorption:
-            dets, objs = self.segmenter.segment_with_objects(frame_bgr)
-        else:
-            dets, objs = self.segmenter.segment(frame_bgr), []
-
-        # Frame-0 full upper-tile bootstrap + amortized upper-tile discovery (~2 ms/frame amortized)
-        if self.enable_tiled_audit:
-            upper_tiles = (
-                (0, 0, int(w * 0.56), int(h * 0.65)),
-                (int(w * 0.44), 0, w, int(h * 0.65)),
-            )
-            tile_conf = max(0.18, min(0.26, self.segmenter.conf_threshold))
-            if self._frame_idx == 0:
-                tiles_to_run = upper_tiles
-            elif self._frame_idx % self.tile_audit_interval == 0:
-                tiles_to_run = (upper_tiles[self._tile_toggle],)
-                self._tile_toggle = 1 - self._tile_toggle
+        run_seg_now = (self._frame_idx % self.seg_stride == 0)
+        if run_seg_now:
+            seg_call_idx = self._frame_idx // self.seg_stride
+            if self.enable_held_object_absorption:
+                dets, objs = self.segmenter.segment_with_objects(frame_bgr)
             else:
-                tiles_to_run = ()
+                dets, objs = self.segmenter.segment(frame_bgr), []
 
-            for tile_roi in tiles_to_run:
-                tile_dets = self.segmenter.segment_tile(frame_bgr, tile_roi, conf_threshold=tile_conf)
-                for td in tile_dets:
-                    if all(bbox_iou(td.bbox, d.bbox) < 0.35 for d in dets):
-                        dets.append(td)
+            # Frame-0 full upper-tile bootstrap + amortized upper-tile discovery for compact (<640) models
+            if self.enable_tiled_audit:
+                upper_tiles = (
+                    (0, 0, int(w * 0.56), int(h * 0.65)),
+                    (int(w * 0.44), 0, w, int(h * 0.65)),
+                )
+                tile_conf = max(0.18, min(0.26, self.segmenter.conf_threshold))
+                if seg_call_idx == 0:
+                    tiles_to_run = upper_tiles
+                elif seg_call_idx % self.tile_audit_interval == 0:
+                    tiles_to_run = (upper_tiles[self._tile_toggle],)
+                    self._tile_toggle = 1 - self._tile_toggle
+                else:
+                    tiles_to_run = ()
+
+                for tile_roi in tiles_to_run:
+                    tile_dets = self.segmenter.segment_tile(frame_bgr, tile_roi, conf_threshold=tile_conf)
+                    for td in tile_dets:
+                        if all(bbox_iou(td.bbox, d.bbox) < 0.35 for d in dets):
+                            dets.append(td)
+
+            tracks = self.tracker.update(frame_bgr, dets)
+            self._last_objs = objs
+            if not self.memory.locked_clean_plate:
+                for tr in tracks:
+                    if (
+                        tr.missed_frames == 0
+                        and tr.age >= 5
+                        and (tr.velocity[0] * tr.velocity[0] + tr.velocity[1] * tr.velocity[1]) < 2.25
+                    ):
+                        self.memory.purge_contaminated_mask(frame_bgr, tr.mask, dilate_kernel=self._k_dilate)
+        else:
+            tracks = self.tracker.step_interpolated(w, h)
+            objs = self._last_objs
+
         self._frame_idx += 1
-
-        tracks = self.tracker.update(frame_bgr, dets)
         self.last_tracks = tracks
-        if not self.memory.locked_clean_plate:
-            for tr in tracks:
-                if (
-                    tr.missed_frames == 0
-                    and tr.age >= 5
-                    and (tr.velocity[0] * tr.velocity[0] + tr.velocity[1] * tr.velocity[1]) < 2.25
-                ):
-                    self.memory.purge_contaminated_mask(frame_bgr, tr.mask, dilate_kernel=self._k_dilate)
         erase_mask, protected_mask, all_fg_guard, erased_count = self._select_masks((h, w), tracks, objs)
 
         # In ERASE_ALL with a locked clean plate, catch detached chair-gap knees or close-up border limbs

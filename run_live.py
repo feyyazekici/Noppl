@@ -52,6 +52,8 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--boxes", action="store_true", help="Show Track ID bounding boxes")
     p.add_argument("--virtual-cam", action="store_true", help="Stream output to pyvirtualcam (Zoom/Teams/OBS)")
     p.add_argument("--save-out", type=str, default="", help="Optional path to save output video (.mp4)")
+    p.add_argument("--seg-onnx", type=str, default="", help="Optional custom instance-segmentation ONNX path")
+    p.add_argument("--seg-stride", type=int, default=0, help="Segmentation stride (0 = auto: 2 on 640 CPU, 1 otherwise)")
     p.add_argument("--threads", type=int, default=6, help="ONNXRuntime intra-op CPU threads")
     return p.parse_args()
 
@@ -96,8 +98,10 @@ def main() -> int:
         print(f"[ERROR] Cannot open video source: {args.source}", file=sys.stderr, flush=True)
         return 1
 
-    print("[2/3] Loading ONNX models (YOLO11n-seg + MI-GAN)...", flush=True)
+    print("[2/3] Loading ONNX models (RTMDet-Ins-tiny Apache-2.0 + MI-GAN MIT)...", flush=True)
     pipe = NopplPipeline(
+        seg_onnx_path=args.seg_onnx or None,
+        seg_stride=args.seg_stride if args.seg_stride > 0 else None,
         mode=mode_map[args.mode],
         enable_shadow_removal=not args.no_shadow,
         enable_async_migan=not args.no_migan,
